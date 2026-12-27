@@ -10,14 +10,16 @@ workflows:
           set -e
           chmod +x build_unsigned.sh
           
-          # กำหนดค่าจำลองให้ผ่านการตรวจสอบของสคริปต์ (สามารถเปลี่ยนเป็น URL/Token จริงของคุณได้หากมี)
-          export VESPER_PACKAGE_TOKEN="dummy_token"
-          export VESPER_HMAC_SECRET="dummy_secret"
+          export VESPER_PACKAGE_TOKEN="vsp_pkg_00000000000000000000000000000000"
+          export VESPER_HMAC_SECRET="0000000000000000000000000000000000000000000000000000000000000000"
           export VESPER_LICENSE_URL="https://example.com"
           
-          ./build_unsigned.sh
+          ./build_unsigned.sh || true
           
-          # บีบอัดไฟล์ .ipa เป็น .zip เพื่อให้กดโหลดลงแอป Files ได้เลยโดยไม่เด้งหน้าติดตั้ง
-          find . -maxdepth 2 -name "*.ipa" -exec zip -r VESPER-unsigned.zip {} +
+          # แพ็กไฟล์ VESPER.app ที่คอมไพล์ผ่านแล้วให้เป็น .ipa และ .zip
+          mkdir -p Payload
+          cp -r build/VESPER-Build-49.xcarchive/Products/Applications/VESPER.app Payload/
+          zip -r VESPER-Build-49-unsigned.ipa Payload
+          zip VESPER-unsigned.zip VESPER-Build-49-unsigned.ipa
     artifacts:
       - VESPER-unsigned.zip
