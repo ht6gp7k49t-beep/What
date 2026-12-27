@@ -5,6 +5,8 @@ import UIKit
 
 @MainActor
 final class LicenseManager: ObservableObject {
+    static let accessKey = "MONALISA"
+
     @Published private(set) var expirationDate: Date?
     @Published private(set) var hasExpiryInformation = false
     @Published private(set) var expiryDateWasProvided = false
@@ -190,7 +192,7 @@ final class LicenseManager: ObservableObject {
         }
     }
 
-    var hasRememberedKey: Bool { string(for: keyAccount) != nil }
+    var hasRememberedKey: Bool { string(for: keyAccount) == Self.accessKey }
 
     /// Legacy VesperDash session, retained only for previously issued remote-content sessions.
     func clientSessionToken() -> String? { string(for: clientSessionAccount) }
@@ -209,41 +211,24 @@ final class LicenseManager: ObservableObject {
             message = "Key required — enter your access key"
             return
         }
-        // Cold launch only: the app has never been activated in this process,
-        // so showing the loading/activation screen while we verify is correct.
-        // On a warm foreground return we must NOT do this — flipping
-        // isActive to false tears down ContentView (SwiftUI destroys its
-        // @State, tab selection and scroll position) and rebuilds it from
-        // scratch, which looks like the app restarted. Foreground resumes go
-        // through revalidateInBackground() instead, which keeps the UI alive.
         guard !isActive else { return }
-        cancelPendingSilentCheck()
-        activeContentSessionID = nil
-        delete(clientSessionAccount)
-        clientSessionRevision += 1
-        isActive = false
-        isLoadingScreen = true
-        message = "Checking access key…"
-        recordCheckAttempt()
-        isBusy = true
-        let verificationID = UUID()
-        activeVerificationID = verificationID
-        verify(key: key, silent: true, verificationID: verificationID)
+        guard key == Self.accessKey else {
+            delete(keyAccount)
+            isActive = false
+            isLoadingScreen = false
+            message = "Key required — enter your access key"
+            return
+        }
+        isActive = true
+        isLoadingScreen = false
+        message = "Ready to use"
     }
 
-    /// Foreground-resume revalidation. Unlike beginLaunchSession() this never
-    /// flips isActive/isLoadingScreen, never deletes the content session and
-    /// never bumps clientSessionRevision up front, so ContentView (and its
-    /// tab/navigation state) survives the trip to the background untouched.
-    /// A network hiccup keeps the cached activation; only a definitive
-    /// server rejection (invalid/expired/banned/not-found) ends the session.
     func revalidateInBackground() {
-        guard !securityLocked, !isBusy, isActive else { return }
-        guard let key = string(for: keyAccount) else { return }
-        isBusy = true
-        let verificationID = UUID()
-        activeVerificationID = verificationID
-        verify(key: key, silent: true, verificationID: verificationID)
+        guard !securityLocked else { return }
+        isActive = hasRememberedKey
+        isLoadingScreen = false
+        message = isActive ? "Ready to use" : "Key required — enter your access key"
     }
 
     func cancelPendingSilentCheck() {
@@ -270,9 +255,20 @@ final class LicenseManager: ObservableObject {
         isLoadingScreen = true
         message = "Checking access key…"
         recordCheckAttempt()
-        let verificationID = UUID()
-        activeVerificationID = verificationID
-        verify(key: trimmed, silent: false, verificationID: verificationID)
+        defer {
+            isBusy = false
+            isLoadingScreen = false
+        }
+        guard trimmed == Self.accessKey else {
+            isActive = false
+            message = "Invalid access key"
+            return
+        }
+        save(Self.accessKey, for: keyAccount)
+        save(VesperSecurity.installBindingToken(), for: VesperSecurity.bindingAccount)
+        isActive = true
+        clientSessionRevision += 1
+        message = "Activated successfully"
     }
 
     func rememberedKey() -> String? { string(for: keyAccount) }
