@@ -1,0 +1,9 @@
+# Local API credentials — never commit real package tokens, HMAC secrets or signing seeds.
+
+# Python test/runtime artifacts.
+__pycache__/
+*.py[cod]
+.venv*/
+
+# Generated Xcode archives and unsigned IPA artifacts.
+build/
