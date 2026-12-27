@@ -1,25 +1,19 @@
 workflows:
-  vesper-unsigned-build:
-    name: Build VESPER Unsigned IPA
+  vesper-preview:
+    name: Build VESPER App Preview
     max_build_duration: 60
     environment:
       xcode: latest
     scripts:
-      - name: Build Unsigned IPA
+      - name: Build for iOS Simulator
         script: |
           set -e
-          chmod +x build_unsigned.sh
-          
-          export VESPER_PACKAGE_TOKEN="vsp_pkg_00000000000000000000000000000000"
-          export VESPER_HMAC_SECRET="0000000000000000000000000000000000000000000000000000000000000000"
-          export VESPER_LICENSE_URL="https://example.com"
-          
-          ./build_unsigned.sh || true
-          
-          # แพ็กไฟล์ VESPER.app ที่คอมไพล์ผ่านแล้วให้เป็น .ipa และ .zip
-          mkdir -p Payload
-          cp -r build/VESPER-Build-49.xcarchive/Products/Applications/VESPER.app Payload/
-          zip -r VESPER-Build-49-unsigned.ipa Payload
-          zip VESPER-unsigned.zip VESPER-Build-49-unsigned.ipa
+          xcodebuild build \
+            -project ThreeOneOSFive.xcodeproj \
+            -scheme 3105 \
+            -configuration Debug \
+            -sdk iphonesimulator \
+            -destination 'platform=iOS Simulator,name=iPhone 16' \
+            SYMROOT=$PWD/build
     artifacts:
-      - VESPER-unsigned.zip
+      - build/Debug-iphonesimulator/*.app
