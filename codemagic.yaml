@@ -1,0 +1,23 @@
+workflows:
+  vesper-unsigned-build:
+    name: Build VESPER Unsigned IPA
+    max_build_duration: 60
+    environment:
+      xcode: latest
+    scripts:
+      - name: Build Unsigned IPA
+        script: |
+          set -e
+          chmod +x build_unsigned.sh
+          
+          # กำหนดค่าจำลองให้ผ่านการตรวจสอบของสคริปต์ (สามารถเปลี่ยนเป็น URL/Token จริงของคุณได้หากมี)
+          export VESPER_PACKAGE_TOKEN="dummy_token"
+          export VESPER_HMAC_SECRET="dummy_secret"
+          export VESPER_LICENSE_URL="https://example.com"
+          
+          ./build_unsigned.sh
+          
+          # บีบอัดไฟล์ .ipa เป็น .zip เพื่อให้กดโหลดลงแอป Files ได้เลยโดยไม่เด้งหน้าติดตั้ง
+          find . -maxdepth 2 -name "*.ipa" -exec zip -r VESPER-unsigned.zip {} +
+    artifacts:
+      - VESPER-unsigned.zip
