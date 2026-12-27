@@ -8,12 +8,13 @@ workflows:
       - name: Build for iOS Simulator
         script: |
           set -e
+          python3 generate_embedded_localizations.py || true
           xcodebuild build \
             -project ThreeOneOSFive.xcodeproj \
             -scheme 3105 \
             -configuration Debug \
             -sdk iphonesimulator \
-            -destination 'platform=iOS Simulator,name=iPhone 16' \
+            -destination 'generic/platform=iOS Simulator' \
             SYMROOT=$PWD/build
     artifacts:
       - build/Debug-iphonesimulator/*.app
